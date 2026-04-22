@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA COACH CV | Interactive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #0f172a; font-family: 'Inter', sans-serif; }
+        .cv-paper { width: 21cm; min-height: 29.7cm; background: white; color: #1e293b; padding: 2cm; shadow: 0 0 30px rgba(0,0,0,0.5); }
+        .chat-bubble { background: #1e293b; border-radius: 15px; padding: 15px; margin-bottom: 10px; border-left: 4px solid #3b82f6; }
+        @media print { .no-print { display: none; } .cv-paper { margin: 0; box-shadow: none; width: 100%; } }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <aside class="no-print w-[450px] bg-slate-900 text-white p-6 overflow-y-auto flex flex-col">
+        <h1 class="text-2xl font-black text-blue-500 mb-6 underline">COACH IA CV</h1>
+
+        <div id="chat-area" class="flex-1 overflow-y-auto mb-4 space-y-4">
+            <div class="chat-bubble text-sm">
+                <b>Coach :</b> Bonjour ! Pour vous créer le meilleur CV possible, dites-moi quel poste vous visez et donnez-moi quelques infos en vrac sur votre parcours.
+            </div>
+        </div>
+
+        <div class="space-y-3 bg-slate-800 p-4 rounded-xl">
+            <input type="text" id="nom" placeholder="Votre Nom Complet" class="w-full p-2 rounded bg-slate-700 text-white text-sm border-none">
+            <input type="text" id="poste" placeholder="Poste visé" class="w-full p-2 rounded bg-slate-700 text-white text-sm border-none">
+            <textarea id="notes" rows="4" placeholder="Ex: J'ai fait 2 ans de vente, j'ai mon BAC..." class="w-full p-2 rounded bg-slate-700 text-white text-sm border-none"></textarea>
+            
+            <div class="grid grid-cols-1 gap-2">
+                <button onclick="demanderAuCoach()" id="btn-coach" class="bg-indigo-600 hover:bg-indigo-500 p-3 rounded font-bold text-xs uppercase tracking-widest">💬 Demander conseil au Coach</button>
+                <div class="flex gap-2">
+                    <button onclick="finaliser('cv')" class="flex-1 bg-blue-600 p-3 rounded font-bold text-xs uppercase tracking-widest">📄 Créer CV</button>
+                    <button onclick="finaliser('lettre')" class="flex-1 bg-emerald-600 p-3 rounded font-bold text-xs uppercase tracking-widest">✉️ Créer Lettre</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto p-12 bg-slate-800 flex flex-col items-center">
+        <div class="cv-paper" id="render-area">
+            <h2 id="v-nom" class="text-4xl font-black text-slate-800 uppercase">NOM</h2>
+            <p id="v-poste" class="text-xl text-blue-600 font-bold mb-8 italic">POSTE VISÉ</p>
+            <div id="v-content" class="text-sm leading-relaxed whitespace-pre-line text-slate-700">
+                Le résultat final s'affichera ici après discussion avec le coach.
+            </div>
+        </div>
+    </main>
+
+    <script>
+        async function demanderAuCoach() {
+            const btn = document.getElementById('btn-coach');
+            const notes = document.getElementById('notes').value;
+            const poste = document.getElementById('poste').value;
+            const chatArea = document.getElementById('chat-area');
+
+            if(!poste || !notes) return alert("Remplissez le poste et vos notes !");
+
+            btn.innerText = "⏳ LE COACH RÉFLÉCHIT...";
+            
+            try {
+                const response = await fetch('http://localhost:3000/poser-questions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ poste, notes })
+                });
+                const result = await response.json();
+                
+                chatArea.innerHTML += `
+                    <div class="chat-bubble text-sm bg-blue-900 border-blue-400">
+                        <b>Coach :</b> ${result.text}
+                    </div>
+                `;
+                chatArea.scrollTop = chatArea.scrollHeight;
+            } catch (err) { alert("Serveur éteint !"); }
+            finally { btn.innerText = "💬 POSER AUTRE QUESTION"; }
+        }
+
+        async function finaliser(type) {
+            const data = {
+                type: type,
+                nom: document.getElementById('nom').value,
+                poste: document.getElementById('poste').value,
+                experiences: document.getElementById('notes').value, // On prend tout ce qu'il y a dans notes
+                competences: ""
+            };
+
+            try {
+                const response = await fetch('http://localhost:3000/generer-cv', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                document.getElementById('v-nom').innerText = data.nom;
+                document.getElementById('v-poste').innerText = data.poste;
+                document.getElementById('v-content').innerText = result.text;
+            } catch (err) { alert("Erreur de génération !"); }
+        }
+    </script>
+</body>
+</html>
